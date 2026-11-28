@@ -1,0 +1,33 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: padelak
+      POSTGRES_PASSWORD: padelak
+      POSTGRES_DB: padelak
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U padelak"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: .
+    environment:
+      DATABASE_URL: postgresql+psycopg://padelak:padelak@db:5432/padelak
+      JWT_SECRET: ${JWT_SECRET:-dev-only-insecure-secret-change-me-in-env}
+      MEDIA_DIR: /code/media
+    ports:
+      - "8000:8000"
+    volumes:
+      - media:/code/media
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  media:

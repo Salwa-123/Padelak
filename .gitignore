@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+padelak.db
+
+# Uploads made through the app (profile and product photos)
+media/users/
+media/products/
+
+# Page photos/videos show real people: kept on this computer only, not on GitHub.
+# Only the logo is shared. Add your own media to media/pages/<page>/ and run
+#   python -m app.cli sync-page-media
+media/pages/*
+!media/pages/branding/

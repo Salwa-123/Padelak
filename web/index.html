@@ -1,0 +1,801 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Padelak</title>
+<link rel="icon" href="/media/pages/branding/logo.jpeg">
+<meta name="theme-color" content="#030603">
+<style>
+  /* Black and green, from the Padelak logo. */
+  :root {
+    --black: #030603; --surface: rgba(6, 14, 7, .74); --surface2: rgba(166, 226, 46, .08); --border: rgba(166, 226, 46, .22);
+    --text: #f1f8ec; --muted: #a9bd9f; --lime: #a6e22e; --lime-dark: #7fb31b;
+    --green: #4ade80; --green-mid: #22c55e; --green-deep: #15803d; --forest: #0f3d22; --red: #f87171;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--black); color: var(--text); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+
+  /* Full-screen photo / video behind the app, changing per section (media/pages/...). */
+  #bg { position: fixed; inset: 0; z-index: 0; overflow: hidden; background: var(--black); }
+  #bg video, #bg img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .8s ease; }
+  #bg .show { opacity: 1; }
+  #bgShade { position: fixed; inset: 0; z-index: 1; pointer-events: none;
+    background: linear-gradient(180deg, rgba(0,0,0,.55) 0%, rgba(3,10,4,.62) 40%, rgba(6,40,18,.82) 100%); }
+
+  .phone { max-width: 430px; min-height: 100vh; margin: 0 auto; position: relative; z-index: 2; padding-bottom: 76px; }
+  header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px; padding: 10px 16px; background: rgba(0,0,0,.55); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); }
+  header img { height: 30px; border-radius: 6px; }
+  header .title { font-weight: 700; flex: 1; }
+  header button { background: none; border: 0; color: var(--text); font-size: 14px; cursor: pointer; }
+  #view { padding: 14px 16px; }
+  nav.tabs { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 430px; display: flex; background: rgba(0,0,0,.7); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-top: 1px solid var(--border); z-index: 5; }
+  nav.tabs a { flex: 1; text-align: center; padding: 12px 0 16px; color: var(--muted); text-decoration: none; font-weight: 600; font-size: 13px; }
+  nav.tabs a.on { color: var(--lime); }
+  h1 { font-size: 22px; margin: 0 0 4px; } h2 { font-size: 18px; margin: 18px 0 8px; } h3 { font-size: 15px; margin: 0 0 4px; }
+  p { margin: 4px 0; } .muted { color: var(--muted); font-size: 13px; } .small { font-size: 12px; }
+  .card { background: var(--surface); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; margin: 10px 0; }
+  .card.click { cursor: pointer; } .card.click:hover { border-color: var(--lime); }
+  .card.error { border-color: var(--red); color: var(--red); }
+  .row { display: flex; align-items: center; gap: 10px; } .between { justify-content: space-between; } .wrap { flex-wrap: wrap; }
+  .grow { flex: 1; min-width: 0; }
+  .btn { display: inline-block; border: 0; border-radius: 10px; padding: 10px 14px; font-weight: 700; font-size: 14px; cursor: pointer; background: var(--surface2); color: var(--text); text-decoration: none; text-align: center; }
+  .btn.primary { background: var(--lime); color: #0a1a05; } .btn.danger { background: rgba(0,0,0,.5); color: var(--red); border: 1px solid rgba(248,113,113,.35); }
+  .btn.block { display: block; width: 100%; margin-top: 10px; } .btn.sm { padding: 6px 10px; font-size: 13px; }
+  .btn:disabled { opacity: .5; cursor: wait; }
+  .chip { display: inline-block; padding: 6px 12px; border-radius: 999px; background: rgba(0,0,0,.55); border: 1px solid var(--border); color: var(--text); cursor: pointer; font-size: 13px; margin: 0 6px 6px 0; }
+  .chip.on { background: var(--lime); color: #111; border-color: var(--lime); font-weight: 700; }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+  .tile { border-radius: 14px; padding: 18px 12px; font-weight: 800; text-align: center; cursor: pointer; text-decoration: none; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+  .tile.wide { grid-column: span 2; }
+  /* five shades between lime and black-green */
+  .t-1 { background: var(--lime); color: #0a1a05; }
+  .t-2 { background: var(--green); color: #052e12; }
+  .t-3 { background: var(--green-deep); color: #eafff0; }
+  .t-4 { background: var(--forest); color: #d9f99d; border: 1px solid rgba(166,226,46,.35); }
+  .t-5 { background: linear-gradient(90deg, var(--lime), var(--green-mid)); color: #0a1a05; }
+  .hero { padding: 70px 4px 18px; text-shadow: 0 2px 10px rgba(0,0,0,.8); }
+  .hero h1 { font-size: 28px; }
+  input, select, textarea { width: 100%; background: rgba(0,0,0,.45); border: 1px solid var(--border); color: var(--text); border-radius: 10px; padding: 10px 12px; font: inherit; margin: 4px 0 8px; }
+  input:focus, select:focus { outline: 2px solid var(--lime); outline-offset: 0; }
+  select option { background: #0b140b; }
+  label { font-size: 13px; color: var(--muted); }
+  .slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .slot { background: rgba(0,0,0,.55); border: 1px solid var(--border); color: var(--text); border-radius: 10px; padding: 10px 0; cursor: pointer; font-weight: 600; }
+  .slot:hover { border-color: var(--lime); background: var(--forest); }
+  .days { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; }
+  .day { flex: 0 0 auto; text-align: center; background: rgba(0,0,0,.55); border: 1px solid var(--border); border-radius: 12px; padding: 8px 10px; cursor: pointer; min-width: 52px; }
+  .day.on { background: var(--lime); color: #0a1a05; border-color: var(--lime); } .day b { display: block; font-size: 16px; }
+  .day.empty { opacity: .45; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .product .img { height: 120px; border-radius: 10px; background: rgba(0,0,0,.5) center/cover no-repeat; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 12px; }
+  .badge { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 999px; background: rgba(0,0,0,.45); color: var(--muted); border: 1px solid var(--border); }
+  .badge.ok { background: var(--forest); color: var(--lime); border-color: rgba(166,226,46,.45); }
+  .badge.warn { background: transparent; color: var(--lime); border-color: var(--lime); }
+  .badge.bad { background: rgba(0,0,0,.5); color: var(--red); border-color: rgba(248,113,113,.4); }
+  .podium { display: flex; align-items: flex-end; gap: 8px; height: 160px; margin-top: 10px; }
+  .podium div { flex: 1; border-radius: 10px 10px 0 0; text-align: center; padding: 8px 4px; font-size: 12px; font-weight: 700; }
+  .p1 { background: var(--lime); color: #0a1a05; height: 100%; } .p2 { background: var(--green); color: #052e12; height: 75%; } .p3 { background: var(--green-deep); color: #eafff0; height: 55%; }
+  .avatar { width: 64px; height: 64px; border-radius: 50%; background: var(--forest) center/cover; border: 2px solid var(--lime); flex: 0 0 auto; display: flex; align-items: center; justify-content: center; color: var(--lime); font-size: 12px; }
+  .total { font-size: 22px; font-weight: 800; color: var(--lime); }
+  #toast { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); max-width: 400px; width: calc(100% - 32px); background: rgba(40,8,8,.92); color: #fecaca; border: 1px solid var(--red); border-radius: 12px; padding: 10px 14px; display: none; z-index: 10; }
+  #toast.ok { background: rgba(15,61,34,.95); color: #ecfccb; border-color: var(--lime); }
+  .glow { background: linear-gradient(90deg, rgba(166,226,46,.18), rgba(15,61,34,.6)) !important; border-color: rgba(166,226,46,.45) !important; }
+  @media (prefers-reduced-motion: reduce) { #bg video, #bg img { transition: none; } }
+  .loading { color: var(--muted); padding: 30px 0; text-align: center; }
+  hr { border: 0; border-top: 1px solid var(--border); margin: 12px 0; }
+</style>
+</head>
+<body>
+<div id="bg" aria-hidden="true">
+  <video id="bgVideo" muted playsinline preload="auto"></video>
+  <img id="bgImg" alt="">
+</div>
+<div id="bgShade"></div>
+<div class="phone">
+  <header id="top" hidden>
+    <img id="logo" alt="" src="/media/pages/branding/logo.jpeg" onerror="this.style.display='none'">
+    <div class="title" id="pageTitle">Padelak</div>
+    <button data-go="#/cart" id="cartBtn" title="Cart">Cart</button>
+  </header>
+  <main id="view"></main>
+  <nav class="tabs" id="tabs" hidden>
+    <a href="#/home" data-tab="home">Home</a>
+    <a href="#/play" data-tab="play">Play</a>
+    <a href="#/shop" data-tab="shop">Shop</a>
+    <a href="#/me" data-tab="me">Me</a>
+  </nav>
+</div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+// Test client for the Padelak API. Plain JS, no build step. Talks to the same server (/home, /courts, ...).
+
+const $ = (s) => document.querySelector(s);
+const view = $("#view");
+const CAIRO = "Africa/Cairo";
+const DEFAULT_POINT = { lat: 30.05, lng: 31.24 };
+
+function store(k, v) { try { v === undefined ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} }
+function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+
+let token = load("padelak_token");
+let ME = null;
+
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const egp = (p) => (p / 100).toLocaleString("en-US", { maximumFractionDigits: 2 }) + " EGP";
+const fmtWhen = new Intl.DateTimeFormat("en-GB", { timeZone: CAIRO, weekday: "short", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+const fmtTime = new Intl.DateTimeFormat("en-GB", { timeZone: CAIRO, hour: "2-digit", minute: "2-digit" });
+const fmtDate = new Intl.DateTimeFormat("en-GB", { timeZone: CAIRO, weekday: "short", day: "2-digit", month: "short" });
+const when = (iso) => (iso ? fmtWhen.format(new Date(iso)) : "");
+const time = (iso) => fmtTime.format(new Date(iso));
+const dateOnly = (iso) => fmtDate.format(new Date(iso));
+const ordinal = (n) => ({ 1: "1st", 2: "2nd", 3: "3rd" }[n] || n + "th");
+const stars = (avg, n) => (avg == null ? '<span class="muted small">New</span>' : `<span class="small">&#9733; ${avg} / 5 <span class="muted">(${n})</span></span>`);
+
+function toast(msg, ok = false) {
+  const t = $("#toast");
+  t.textContent = msg; t.className = ok ? "ok" : ""; t.style.display = "block";
+  clearTimeout(toast.timer); toast.timer = setTimeout(() => (t.style.display = "none"), 3500);
+}
+
+function errText(d) {
+  if (!d) return "";
+  if (typeof d.detail === "string") return d.detail;
+  if (Array.isArray(d.detail)) return d.detail.map((e) => `${(e.loc || []).slice(-1)[0]}: ${e.msg}`).join("; ");
+  return JSON.stringify(d);
+}
+
+async function api(path, { method = "GET", body, form } = {}) {
+  const headers = {};
+  if (token) headers.Authorization = "Bearer " + token;
+  let payload;
+  if (form) payload = form;
+  else if (body !== undefined) { headers["Content-Type"] = "application/json"; payload = JSON.stringify(body); }
+  const r = await fetch(path, { method, headers, body: payload });
+  if (r.status === 401 && token) { logout(); throw new Error("Please log in again"); }
+  if (r.status === 204) return null;
+  const data = await r.json().catch(() => null);
+  if (!r.ok) throw new Error(errText(data) || r.statusText);
+  return data;
+}
+
+async function getMe(force = false) {
+  if (!ME || force) ME = await api("/me");
+  return ME;
+}
+async function myPoint() {
+  const me = await getMe();
+  return me.latitude != null ? { lat: me.latitude, lng: me.longitude } : DEFAULT_POINT;
+}
+const qs = (o) => new URLSearchParams(Object.entries(o).filter(([, v]) => v !== "" && v != null)).toString();
+
+function logout() { token = null; ME = null; store("padelak_token"); location.hash = "#/home"; render(); }
+
+// ---------- background photos / videos (from media/pages/<page>/ via GET /pages) ----------
+
+let MEDIA = null;
+// Which media folder each screen uses; anything not listed uses "general".
+const BG_FOR = { login: "home", home: "home", search: "home", play: "home",
+  courts: "courts", court: "courts", partners: "partners", shop: "shop", product: "shop", cart: "shop" };
+const bg = { key: null, list: [], i: 0, timer: null };
+const reduceMotion = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+async function loadMedia() {
+  try { MEDIA = await (await fetch("/pages")).json(); } catch (e) { MEDIA = {}; }
+}
+
+function setBackground(screen) {
+  if (!MEDIA) return;
+  const own = MEDIA[BG_FOR[screen] || "general"] || [];
+  const list = own.length ? own : MEDIA.general || [];
+  const key = list.map((m) => m.url).join("|");
+  if (key === bg.key) return; // same media already showing: don't restart it
+  Object.assign(bg, { key, list, i: 0 });
+  showBg();
+}
+
+function nextBg() { bg.i = (bg.i + 1) % bg.list.length; showBg(); }
+
+function showBg() {
+  const v = $("#bgVideo"), img = $("#bgImg"), m = bg.list[bg.i];
+  clearTimeout(bg.timer);
+  if (!m) { v.classList.remove("show"); img.classList.remove("show"); v.pause(); return; }
+  if (m.kind === "video") {
+    img.classList.remove("show");
+    v.loop = bg.list.length === 1;
+    v.src = m.url;
+    if (!reduceMotion) v.play().catch(() => {});
+    v.classList.add("show");
+  } else {
+    v.classList.remove("show"); v.pause();
+    img.src = m.url; img.classList.add("show");
+    if (bg.list.length > 1 && !reduceMotion) bg.timer = setTimeout(nextBg, 8000);
+  }
+}
+$("#bgVideo").addEventListener("ended", () => { if (bg.list.length > 1) nextBg(); });
+
+// ---------- routing ----------
+
+const go = (h) => { if (location.hash === h) render(); else location.hash = h; };
+const TITLES = { home: "Padelak", play: "Play", courts: "Courts near me", court: "Book a court", checkout: "Checkout", partners: "Find partners",
+  coaches: "Book a coach", coach: "Coach", shop: "Online shop", product: "Product", cart: "Cart", tournaments: "Tournaments",
+  tournament: "Tournament", me: "My profile", search: "Search" };
+
+async function render() {
+  const loggedIn = !!token;
+  $("#top").hidden = !loggedIn; $("#tabs").hidden = !loggedIn;
+  if (!loggedIn) { setBackground("login"); return loginScreen(); }
+  const [name, ...args] = (location.hash.replace(/^#\/?/, "") || "home").split("/");
+  const screen = SCREENS[name] || SCREENS.home;
+  setBackground(SCREENS[name] ? name : "home");
+  $("#pageTitle").textContent = TITLES[name] || "Padelak";
+  const tab = ["shop", "product", "cart"].includes(name) ? "shop" : name === "me" ? "me" : name === "home" || name === "search" ? "home" : "play";
+  document.querySelectorAll("nav.tabs a").forEach((a) => a.classList.toggle("on", a.dataset.tab === tab));
+  view.innerHTML = '<div class="loading">Loading...</div>';
+  try { await screen(...args.map(decodeURIComponent)); }
+  catch (e) { view.innerHTML = `<div class="card error">${esc(e.message)}</div>`; }
+  window.scrollTo(0, 0);
+  refreshCartCount();
+}
+window.addEventListener("hashchange", render);
+
+async function refreshCartCount() {
+  try { const c = await api("/cart"); const n = c.items.reduce((s, i) => s + i.quantity, 0); $("#cartBtn").textContent = n ? `Cart (${n})` : "Cart"; } catch (e) {}
+}
+
+// One click handler for the whole app: data-go="#/somewhere" navigates, data-act="name" runs ACTIONS[name].
+document.addEventListener("click", async (e) => {
+  const g = e.target.closest("[data-go]");
+  if (g) { e.preventDefault(); go(g.dataset.go); return; }
+  const a = e.target.closest("[data-act]");
+  if (a && ACTIONS[a.dataset.act]) {
+    e.preventDefault();
+    if (a.disabled) return;
+    a.disabled = true;
+    try { await ACTIONS[a.dataset.act](a.dataset, a); }
+    catch (err) { toast(err.message); }
+    finally { a.disabled = false; }
+  }
+});
+
+// ---------- login ----------
+
+function loginScreen(mode = "login") {
+  view.innerHTML = `
+    <div style="text-align:center;margin:30px 0 10px"><img src="/media/pages/branding/logo.jpeg" alt="Padelak" style="width:220px;border-radius:14px" onerror="this.outerHTML='<h1>Padelak</h1>'"></div>
+    <div class="card">
+      <div class="row" style="margin-bottom:8px">
+        <span class="chip ${mode === "login" ? "on" : ""}" data-act="authMode" data-mode="login">Log in</span>
+        <span class="chip ${mode === "register" ? "on" : ""}" data-act="authMode" data-mode="register">Create account</span>
+      </div>
+      <form id="authForm">
+        ${mode === "register" ? `
+          <label>Name</label><input name="name" required minlength="2">
+          <label>Gender</label><select name="gender"><option value="">Prefer not to say</option><option value="female">Female</option><option value="male">Male</option></select>
+          <label>I am a</label><select name="role"><option value="player">Player</option><option value="coach">Coach</option><option value="court_owner">Court owner</option></select>` : ""}
+        <label>Email</label><input name="email" type="email" required>
+        <label>Password</label><input name="password" type="password" required minlength="8">
+        <button class="btn primary block">${mode === "login" ? "Log in" : "Create account"}</button>
+      </form>
+    </div>
+    <div class="card">
+      <h3>Demo accounts</h3>
+      <p class="muted">From <code>python -m app.cli seed-demo</code>, password <code>demo12345</code></p>
+      <div class="row wrap" style="margin-top:8px">
+        <span class="chip" data-act="demo" data-email="player1@padelak.dev">Mona (player)</span>
+        <span class="chip" data-act="demo" data-email="player4@padelak.dev">Karim (player)</span>
+        <span class="chip" data-act="demo" data-email="coach1@padelak.dev">Coach Omar</span>
+      </div>
+    </div>`;
+  $("#authForm").onsubmit = async (e) => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.target));
+    try {
+      if (mode === "register") {
+        await api("/auth/register", { method: "POST", body: { name: f.name, email: f.email, password: f.password, gender: f.gender || null, role: f.role } });
+      }
+      await doLogin(f.email, f.password);
+    } catch (err) { toast(err.message); }
+  };
+}
+
+async function doLogin(email, password) {
+  const res = await api("/auth/login", { method: "POST", form: new URLSearchParams({ username: email, password }) });
+  token = res.access_token; store("padelak_token", token); ME = null;
+  location.hash = "#/home"; render();
+}
+
+// ---------- screens ----------
+
+const SCREENS = {};
+
+SCREENS.home = async () => {
+  const h = await api("/home");
+  const nm = h.next_match;
+  const todo = h.to_do;
+  view.innerHTML = `
+    <div class="hero">
+      <h1>${esc(h.greeting)}</h1><p>Rating ${h.player.rating} / 7 &middot; ${h.player.matches_played} matches played</p>
+    </div>
+    <form id="searchForm" style="margin-top:12px"><input name="q" placeholder="Search courts, coaches, shop, tournaments..." autocomplete="off"></form>
+    <div class="tiles">
+      <a class="tile t-1" data-go="#/courts">Book court</a>
+      <a class="tile t-2" data-go="#/partners">Find partners</a>
+      <a class="tile t-3" data-go="#/coaches">Coaches</a>
+      <a class="tile t-4" data-go="#/shop">Shop</a>
+      <a class="tile t-5 wide" data-go="#/tournaments">Tournaments${h.featured_tournament ? ` &middot; ${esc(h.featured_tournament.name)} ${dateOnly(h.featured_tournament.starts_at)}` : ""}</a>
+    </div>
+    <div class="card">
+      <div class="muted small">Next match</div>
+      ${nm ? `<h3>${esc(when(nm.starts_at))}, ${esc(nm.title)}</h3>
+        <p class="muted">${esc(nm.place || "")}${nm.distance_km != null ? ` &middot; ${nm.distance_km} km away` : ""}</p>
+        ${nm.needs_payment ? '<span class="badge warn">Waiting for payment, see Me</span>' : ""}`
+        : '<p>Nothing booked yet. <a href="#/courts" style="color:var(--lime)">Book a court</a></p>'}
+    </div>
+    ${todo.unpaid_bookings || todo.tournament_payments_due || todo.pending_invitations || todo.cart_items ? `
+    <div class="card"><div class="muted small" style="margin-bottom:6px">Needs your attention</div>
+      ${todo.unpaid_bookings ? `<span class="chip" data-go="#/me">${todo.unpaid_bookings} unpaid booking(s)</span>` : ""}
+      ${todo.tournament_payments_due ? `<span class="chip" data-go="#/me">${todo.tournament_payments_due} tournament payment(s)</span>` : ""}
+      ${todo.pending_invitations ? `<span class="chip" data-go="#/me">${todo.pending_invitations} invitation(s)</span>` : ""}
+      ${todo.cart_items ? `<span class="chip" data-go="#/cart">${todo.cart_items} item(s) in cart</span>` : ""}
+    </div>` : ""}`;
+  $("#searchForm").onsubmit = (e) => {
+    e.preventDefault();
+    const q = new FormData(e.target).get("q").trim();
+    if (q.length < 2) return toast("Type at least 2 letters");
+    go("#/search/" + encodeURIComponent(q));
+  };
+};
+
+SCREENS.search = async (q) => {
+  const p = await myPoint();
+  const r = await api("/search?" + qs({ q, ...p }));
+  const none = !r.courts.length && !r.coaches.length && !r.products.length && !r.tournaments.length;
+  view.innerHTML = `<h1>"${esc(q)}"</h1>${none ? '<p class="muted">Nothing found.</p>' : ""}
+    ${r.courts.length ? "<h2>Courts</h2>" + r.courts.map(courtCard).join("") : ""}
+    ${r.coaches.length ? "<h2>Coaches</h2>" + r.coaches.map(coachCard).join("") : ""}
+    ${r.products.length ? '<h2>Shop</h2><div class="grid">' + r.products.map(productCard).join("") + "</div>" : ""}
+    ${r.tournaments.length ? "<h2>Tournaments</h2>" + r.tournaments.map(tournamentCard).join("") : ""}`;
+};
+
+SCREENS.play = async () => {
+  view.innerHTML = `
+    <div class="tiles">
+      <a class="tile t-1 wide" data-go="#/courts">Courts near me</a>
+      <a class="tile t-2" data-go="#/partners">Find partners</a>
+      <a class="tile t-3" data-go="#/coaches">Book a coach</a>
+      <a class="tile t-5 wide" data-go="#/tournaments">Tournaments</a>
+    </div>`;
+};
+
+// ----- courts -----
+
+const courtCard = (c) => `
+  <div class="card click" data-go="#/court/${c.id}">
+    <div class="row between"><h3>${esc(c.club.name)}, ${esc(c.name)}</h3><span>${egp(c.price_per_hour_piasters)}/h</span></div>
+    <p class="muted">${c.distance_km != null ? `${c.distance_km} km &middot; ` : ""}${c.matches_today} matches today${c.is_indoor ? " &middot; indoor" : ""}</p>
+    ${stars(c.rating_avg, c.rating_count)}
+  </div>`;
+
+SCREENS.courts = async () => {
+  const p = await myPoint();
+  const list = await api("/courts?" + qs({ ...p, radius_km: 50 }));
+  view.innerHTML = `<p class="muted">Sorted by distance from ${ME.latitude != null ? "your saved location" : "central Cairo (set your location in Me)"}.</p>
+    ${list.length ? list.map(courtCard).join("") : '<p class="muted">No courts nearby. Run seed-demo or add clubs as a court owner.</p>'}`;
+};
+
+function weekPicker(days, selected, act) {
+  return `<div class="days">${days.map((d, i) => `
+    <div class="day ${i === selected ? "on" : ""} ${d.slots.length ? "" : "empty"}" data-act="${act}" data-i="${i}">
+      ${esc(d.weekday.slice(0, 3))}<b>${d.date.slice(8)}</b></div>`).join("")}</div>`;
+}
+
+SCREENS.court = async (id) => {
+  const court = await api(`/courts/${id}`);
+  let duration = 90, dayIdx = 0, avail = null;
+  async function draw(reload = true) {
+    if (reload) avail = await api(`/courts/${id}/availability?` + qs({ days: 7, duration_minutes: duration }));
+    const day = avail.days[dayIdx];
+    view.innerHTML = `
+      <div class="card"><h1>${esc(court.name)}</h1>
+        <p>${esc(court.club.name)}, ${esc(court.club.address || court.club.city)}</p>
+        <p class="muted">${egp(court.price_per_hour_piasters)} / hour &middot; open ${court.club.opens_at.slice(0, 5)}-${court.club.closes_at.slice(0, 5)}</p>
+        ${stars(court.rating_avg, court.rating_count)}</div>
+      <h2>This week: pick a slot</h2>
+      <div class="row" style="margin-bottom:8px">${[60, 90, 120].map((m) => `<span class="chip ${m === duration ? "on" : ""}" data-act="courtDur" data-m="${m}">${m} min</span>`).join("")}
+        <span class="muted small grow" style="text-align:right">${egp(avail.price_piasters)}</span></div>
+      ${weekPicker(avail.days, dayIdx, "courtDay")}
+      <div class="slots" style="margin-top:10px">${day.slots.length ? day.slots.map((s) => `
+        <button class="slot" data-act="reserve" data-court="${id}" data-start="${esc(s.starts_at)}" data-dur="${duration}">${time(s.starts_at)}</button>`).join("")
+        : '<p class="muted" style="grid-column:span 4">No free times this day.</p>'}</div>
+      <p class="muted small" style="margin-top:10px">Tap a time to reserve. The slot is held for 15 minutes while you pay.</p>`;
+  }
+  ACTIONS.courtDur = async (d) => { duration = +d.m; await draw(); };
+  ACTIONS.courtDay = async (d) => { dayIdx = +d.i; await draw(false); };
+  await draw();
+};
+
+// ----- checkout -----
+
+SCREENS.checkout = async (orderId) => {
+  const [order, cards] = await Promise.all([api(`/orders/${orderId}`), api("/me/payment-methods")]);
+  const pending = order.status === "pending";
+  view.innerHTML = `
+    ${order.items.map((i) => `<div class="card"><div class="row between"><span class="grow">${esc(i.description)}${i.quantity > 1 ? ` &times; ${i.quantity}` : ""}</span><b>${egp(i.amount_piasters)}</b></div></div>`).join("")}
+    ${order.delivery_fee_piasters ? `<div class="card"><div class="row between"><span>Delivery to ${esc(order.delivery_address)}, ${esc(order.delivery_city)}</span><b>${egp(order.delivery_fee_piasters)}</b></div></div>` : ""}
+    <div class="row between" style="margin:16px 4px"><span>Total</span><span class="total">${egp(order.total_piasters)}</span></div>
+    ${pending ? `
+      <h2>Pay with</h2>
+      ${cards.length ? cards.map((c) => `
+        <label class="card row" style="cursor:pointer"><input type="radio" name="card" value="${c.id}" ${c.is_default ? "checked" : ""} style="width:auto;margin:0">
+          <span class="grow">${esc(c.brand.toUpperCase())} **** ${esc(c.last4)} <span class="muted small">exp ${c.exp_month}/${c.exp_year}</span></span></label>`).join("")
+        : '<p class="muted">No saved card yet.</p>'}
+      ${addCardForm(!cards.length)}
+      <button class="btn primary block" data-act="pay" data-order="${order.id}" ${cards.length ? "" : "disabled"}>Pay now ${egp(order.total_piasters)}</button>`
+    : `<div class="card"><h3>Order ${esc(order.status)}</h3>${order.paid_at ? `<p class="muted">Paid ${when(order.paid_at)}</p>` : ""}
+        ${order.shipping_status ? `<p>Shipping: ${esc(order.shipping_status)}</p>` : ""}
+        <a class="btn block" data-go="#/me">My bookings & orders</a></div>`}`;
+};
+
+function addCardForm(open = false) {
+  return `<details class="card" ${open ? "open" : ""}><summary style="cursor:pointer">Add a test card</summary>
+    <p class="muted small">Fake payment provider: 4242 4242 4242 4242 works, 4000 0000 0000 0002 is declined.</p>
+    <input id="cardNo" value="4242 4242 4242 4242">
+    <div class="row"><input id="cardM" value="12" style="width:30%"><input id="cardY" value="2030" style="width:40%"><input id="cardCvc" value="123" style="width:30%"></div>
+    <button class="btn sm" data-act="addCard">Save card</button></details>`;
+}
+
+// ----- partners -----
+
+SCREENS.partners = async (tab = "players", category = "") => {
+  const me = await getMe();
+  const p = await myPoint();
+  const cats = ["", "women", "men", "mixed", "friends"];
+  const catChips = cats.map((c) => `<span class="chip ${c === category ? "on" : ""}" data-go="#/partners/${tab}/${c}">${c ? c[0].toUpperCase() + c.slice(1) : "All"}</span>`).join("");
+  let body;
+  if (tab === "players") {
+    const players = await api("/partners/players?" + qs({ category, ...p, radius_km: 50 }));
+    body = players.length ? players.map((x) => `
+      <div class="card row"><div class="avatar" style="width:44px;height:44px;${x.photo_url ? `background-image:url('${esc(x.photo_url)}')` : ""}">${x.photo_url ? "" : esc(x.name[0])}</div>
+        <div class="grow"><h3>${esc(x.name)}</h3><p class="muted">rating ${x.rating}${x.distance_km != null ? ` &middot; ${x.distance_km} km away` : ""}${x.gender ? ` &middot; ${x.gender}` : ""}</p></div>
+        <button class="btn sm" data-act="invite" data-id="${x.id}" data-name="${esc(x.name)}">Invite</button></div>`).join("")
+      : '<p class="muted">No players open to play nearby.</p>';
+  } else {
+    const games = await api("/partners/games?" + qs({ category, ...p, radius_km: 50 }));
+    body = `<button class="btn primary block" data-act="newGame">Post a game</button><div id="gameForm"></div>` + (games.length ? games.map(gameCard).join("") : '<p class="muted">No open games. Post one!</p>');
+  }
+  view.innerHTML = `
+    ${me.open_to_play ? "" : '<div class="card"><span class="badge warn">Hidden</span> Turn on "Open to play" in <a href="#/me" style="color:var(--lime)">Me</a> so others can find you.</div>'}
+    <div class="row" style="margin-bottom:8px"><span class="chip ${tab === "players" ? "on" : ""}" data-go="#/partners/players/${category}">Players</span>
+      <span class="chip ${tab === "games" ? "on" : ""}" data-go="#/partners/games/${category}">Open games</span></div>
+    <div>${catChips}</div>${body}`;
+};
+
+const gameCard = (g) => `
+  <div class="card">
+    <div class="row between"><h3>Group of ${g.spots_total} &middot; ${esc(g.category)}</h3><span class="badge ${g.needs ? "warn" : "ok"}">${g.needs ? `needs ${g.needs} more` : "full"}</span></div>
+    <p class="muted">${g.starts_at ? esc(when(g.starts_at)) : "Time to agree"}${g.club ? ` &middot; ${esc(g.club.name)}` : ""}${g.distance_km != null ? ` &middot; ${g.distance_km} km` : ""}${g.mode === "tournament" ? " &middot; tournament" : ""}</p>
+    <p class="small">${g.players.map((x) => `${esc(x.name)} (${x.rating})`).join(", ")}</p>
+    ${g.note ? `<p class="muted small">"${esc(g.note)}"</p>` : ""}
+    ${g.can_join ? `<button class="btn sm primary" data-act="joinGame" data-id="${g.id}">Join</button>` : `<p class="muted small">${esc(g.why_not || "")}</p>`}
+  </div>`;
+
+// ----- coaches -----
+
+const coachCard = (c) => `
+  <div class="card click row" data-go="#/coach/${c.id}">
+    <div class="avatar" style="${c.photo_url ? `background-image:url('${esc(c.photo_url)}')` : ""}">${c.photo_url ? "" : "#" + c.id}</div>
+    <div class="grow"><h3>${esc(c.name)} <span class="muted small">Coach #${c.id}</span></h3>
+      <p class="muted">Courts: ${c.clubs.map((x) => esc(x.name)).join(", ")}</p>
+      <div class="row between">${stars(c.rating_avg, c.rating_count)}<b>${egp(c.price_per_hour_piasters)}/h</b></div></div>
+  </div>`;
+
+SCREENS.coaches = async () => {
+  const list = await api("/coaches");
+  view.innerHTML = list.length ? list.map(coachCard).join("") : '<p class="muted">No coaches yet.</p>';
+};
+
+SCREENS.coach = async (id) => {
+  const c = await api(`/coaches/${id}`);
+  let duration = 60, dayIdx = 0, avail = null;
+  async function draw(reload = true) {
+    if (reload) avail = await api(`/coaches/${id}/availability?` + qs({ days: 14, duration_minutes: duration }));
+    if (reload) { const first = avail.days.findIndex((d) => d.slots.length); dayIdx = first < 0 ? 0 : first; }
+    const day = avail.days[dayIdx];
+    view.innerHTML = `
+      <div class="card"><h1>${esc(c.name)}</h1><p class="muted">${c.years_experience ? c.years_experience + " years coaching &middot; " : ""}Courts: ${c.clubs.map((x) => esc(x.name)).join(", ")}</p>
+        ${stars(c.rating_avg, c.rating_count)}${c.bio ? `<p>${esc(c.bio)}</p>` : ""}</div>
+      <h2>Book a session</h2>
+      <div class="row" style="margin-bottom:8px">${[60, 90, 120].map((m) => `<span class="chip ${m === duration ? "on" : ""}" data-act="coachDur" data-m="${m}">${m} min</span>`).join("")}
+        <span class="muted small grow" style="text-align:right">${egp(avail.price_piasters)}</span></div>
+      ${weekPicker(avail.days, dayIdx, "coachDay")}
+      <div class="slots" style="margin-top:10px">${day.slots.length ? day.slots.map((s) => `
+        <button class="slot" data-act="bookCoach" data-coach="${id}" data-start="${esc(s.starts_at)}" data-dur="${duration}" title="${esc(s.club.name)}">${time(s.starts_at)}</button>`).join("")
+        : '<p class="muted" style="grid-column:span 4">No free times this day.</p>'}</div>
+      ${c.recent_reviews.length ? "<h2>Reviews</h2>" + c.recent_reviews.map((r) => `<div class="card"><b>${"&#9733;".repeat(r.stars)}</b> <span class="muted small">${esc(r.author_name)}</span>${r.comment ? `<p>${esc(r.comment)}</p>` : ""}</div>`).join("") : ""}`;
+  }
+  ACTIONS.coachDur = async (d) => { duration = +d.m; await draw(); };
+  ACTIONS.coachDay = async (d) => { dayIdx = +d.i; await draw(false); };
+  await draw();
+};
+
+// ----- shop -----
+
+const productCard = (p) => `
+  <div class="card click product" data-go="#/product/${p.id}" style="margin:0">
+    <div class="img" style="${p.image_url ? `background-image:url('${esc(p.image_url)}')` : ""}">${p.image_url ? "" : "[img]"}</div>
+    <p style="margin-top:6px">${esc(p.name)}</p>
+    <div class="row between"><b>${egp(p.price_piasters)}</b>${p.in_stock ? "" : '<span class="badge bad">sold out</span>'}</div>
+  </div>`;
+
+SCREENS.shop = async (category = "rackets") => {
+  const items = await api("/shop/products?" + qs({ category }));
+  view.innerHTML = `
+    <div>${["rackets", "wear", "shoes"].map((c) => `<span class="chip ${c === category ? "on" : ""}" data-go="#/shop/${c}">${c[0].toUpperCase() + c.slice(1)}</span>`).join("")}</div>
+    <div class="grid" style="margin-top:6px">${items.map(productCard).join("") || '<p class="muted">Nothing here yet.</p>'}</div>
+    <a class="btn primary block" data-go="#/cart" style="margin-top:14px">Cart / checkout</a>`;
+};
+
+SCREENS.product = async (id) => {
+  const p = await api(`/shop/products/${id}`);
+  let variant = (p.variants.find((v) => v.in_stock) || {}).id, qty = 1;
+  function draw() {
+    view.innerHTML = `
+      <div class="product"><div class="img" style="height:240px;${p.image_url ? `background-image:url('${esc(p.image_url)}')` : ""}">${p.image_url ? "" : "[img]"}</div></div>
+      <h1 style="margin-top:12px">${esc(p.name)}</h1><p class="muted">${esc(p.brand || "")}</p>
+      <p class="total">${egp(p.price_piasters)}</p>${p.description ? `<p>${esc(p.description)}</p>` : ""}
+      <h2>${p.variants.length === 1 && p.variants[0].label === "Standard" ? "" : "Size"}</h2>
+      <div>${p.variants.length === 1 && p.variants[0].label === "Standard" ? "" : p.variants.map((v) => `<span class="chip ${v.id === variant ? "on" : ""}" ${v.in_stock ? `data-act="pickSize" data-id="${v.id}"` : 'style="opacity:.4;text-decoration:line-through"'}>${esc(v.label)}</span>`).join("")}</div>
+      <div class="row" style="margin-top:8px"><button class="btn" data-act="qty" data-d="-1">-</button><b>${qty}</b><button class="btn" data-act="qty" data-d="1">+</button></div>
+      <button class="btn primary block" data-act="addToCart" ${variant ? "" : "disabled"}>${variant ? "Add to cart" : "Sold out"}</button>`;
+  }
+  ACTIONS.pickSize = (d) => { variant = +d.id; draw(); };
+  ACTIONS.qty = (d) => { qty = Math.max(1, Math.min(10, qty + +d.d)); draw(); };
+  ACTIONS.addToCart = async () => {
+    const cart = await api("/cart");
+    const existing = cart.items.find((i) => i.variant_id === variant);
+    await api(`/cart/items/${variant}`, { method: "PUT", body: { quantity: (existing ? existing.quantity : 0) + qty } });
+    toast("Added to cart", true); refreshCartCount();
+  };
+  draw();
+};
+
+SCREENS.cart = async () => {
+  const [cart, me] = await Promise.all([api("/cart"), getMe()]);
+  if (!cart.items.length) { view.innerHTML = '<p class="muted">Your cart is empty.</p><a class="btn primary block" data-go="#/shop">Go to shop</a>'; return; }
+  view.innerHTML = `
+    ${cart.items.map((i) => `
+      <div class="card row"><div class="grow"><h3>${esc(i.name)}</h3><p class="muted">${i.variant_label !== "Standard" ? "Size " + esc(i.variant_label) + " &middot; " : ""}${egp(i.unit_price_piasters)}</p>
+        ${i.available ? "" : '<span class="badge bad">not enough in stock</span>'}</div>
+        <button class="btn sm" data-act="cartQty" data-v="${i.variant_id}" data-q="${i.quantity - 1}">-</button><b>${i.quantity}</b>
+        <button class="btn sm" data-act="cartQty" data-v="${i.variant_id}" data-q="${i.quantity + 1}">+</button></div>`).join("")}
+    <div class="card"><div class="row between"><span>Subtotal</span><span>${egp(cart.subtotal_piasters)}</span></div>
+      <div class="row between"><span>Delivery</span><span>${egp(cart.delivery_fee_piasters)}</span></div><hr>
+      <div class="row between"><b>Total</b><span class="total">${egp(cart.total_piasters)}</span></div></div>
+    <form id="deliveryForm" class="card"><h3>Deliver to</h3>
+      <label>Address</label><input name="address" required minlength="5" placeholder="Street, building, apartment">
+      <label>City</label><input name="city" required value="${esc(me.city || "Cairo")}">
+      <label>Phone</label><input name="phone" required placeholder="+20 100 123 4567">
+      <button class="btn primary block">Checkout</button></form>`;
+  $("#deliveryForm").onsubmit = async (e) => {
+    e.preventDefault();
+    try { const o = await api("/cart/checkout", { method: "POST", body: Object.fromEntries(new FormData(e.target)) }); go("#/checkout/" + o.id); }
+    catch (err) { toast(err.message); }
+  };
+};
+
+// ----- tournaments -----
+
+const tournamentCard = (t) => `
+  <div class="card click" data-go="#/tournament/${t.id}">
+    <div class="row between"><h3>${esc(t.name)}</h3><span class="badge ${t.registration_open ? "ok" : ""}">${t.status === "finished" ? "finished" : t.registration_open ? `${t.spots_left} spots left` : "registration closed"}</span></div>
+    <p>${dateOnly(t.starts_at)}${t.club ? ` &middot; ${esc(t.club.name)}` : ""} &middot; ${esc(t.category)}</p>
+    ${t.prize_description ? `<p class="muted">${esc(t.prize_description)}</p>` : ""}
+    <p class="small">${egp(t.price_per_player_piasters)} per player (${egp(t.deposit_per_player_piasters)} deposit)</p>
+  </div>`;
+
+function podium(p) {
+  const by = Object.fromEntries(p.map((x) => [x.place, x.players.map((y) => esc(y.name)).join(" & ")]));
+  return `<div class="podium"><div class="p2">2nd<br>${by[2] || ""}</div><div class="p1">1st<br>${by[1] || ""}</div><div class="p3">3rd<br>${by[3] || ""}</div></div>`;
+}
+
+SCREENS.tournaments = async () => {
+  const [list, winners] = await Promise.all([api("/tournaments"), api("/tournaments/latest-winners")]);
+  view.innerHTML = `${list.map(tournamentCard).join("") || '<p class="muted">No upcoming tournaments.</p>'}
+    ${winners ? `<h2>Last winners: ${esc(winners.tournament_name)}</h2>${podium(winners.podium)}
+      <div class="card glow">Winners: rating goes up automatically (+0.3 / +0.2 / +0.1)</div>` : ""}`;
+};
+
+SCREENS.tournament = async (id) => {
+  const [t, players] = await Promise.all([api(`/tournaments/${id}`), api("/partners/players?" + qs({ radius_km: 200, limit: 100 }))]);
+  view.innerHTML = `
+    <div class="card"><h1>${esc(t.name)}</h1><p>${esc(when(t.starts_at))}${t.club ? ` &middot; ${esc(t.club.name)}` : ""}</p>
+      ${t.prize_description ? `<p class="muted">${esc(t.prize_description)}</p>` : ""}${t.description ? `<p>${esc(t.description)}</p>` : ""}
+      <p class="small">${egp(t.price_per_player_piasters)} per player &middot; ${egp(t.deposit_per_player_piasters)} deposit now, the rest by ${dateOnly(t.balance_due_at)}</p>
+      <p class="muted small">Category: ${esc(t.category)} &middot; ${t.spots_left} of ${t.max_teams} spots left${t.min_rating ? ` &middot; min rating ${t.min_rating}` : ""}</p></div>
+    ${t.podium.length ? "<h2>Results</h2>" + podium(t.podium) : ""}
+    ${t.registration_open ? `
+      <div class="card"><h3>Join with partner</h3>
+        <select id="partnerSel">${players.map((p) => `<option value="${p.id}">${esc(p.name)} (rating ${p.rating}${p.gender ? ", " + p.gender : ""})</option>`).join("")}</select>
+        <p class="muted small">Your partner must be "open to play". You pay the deposit for both: ${egp(t.deposit_per_player_piasters * 2)}.</p>
+        <button class="btn primary block" data-act="joinTournament" data-id="${t.id}" ${players.length ? "" : "disabled"}>Join &amp; pay deposit</button></div>` : ""}
+    <h2>Teams (${t.teams.length})</h2>
+    ${t.teams.map((tm) => `<div class="card">${tm.players.map((p) => esc(p.name)).join(" & ")}${tm.place ? ` <span class="badge ok">${ordinal(tm.place)} place</span>` : ""}</div>`).join("") || '<p class="muted">No teams yet.</p>'}`;
+};
+
+// ----- me -----
+
+SCREENS.me = async () => {
+  const [me, cards, res, pastRes, sessions, pastSessions, teams, invites, orders] = await Promise.all([
+    getMe(true), api("/me/payment-methods"), api("/me/reservations"), api("/me/reservations?when=past"),
+    api("/me/coach-sessions"), api("/me/coach-sessions?when=past"), api("/me/tournaments"), api("/me/invitations"), api("/me/orders"),
+  ]);
+  const badge = (s) => `<span class="badge ${s === "confirmed" || s === "paid" || s === "fully_paid" ? "ok" : s.startsWith("pending") || s === "deposit_paid" ? "warn" : "bad"}">${esc(s.replace("_", " "))}</span>`;
+  view.innerHTML = `
+    <div class="card row">
+      <label class="avatar" style="cursor:pointer;${me.photo_url ? `background-image:url('${esc(me.photo_url)}')` : ""}" title="Change photo">${me.photo_url ? "" : "photo"}
+        <input type="file" id="photoInput" accept="image/jpeg,image/png,image/webp" hidden></label>
+      <div class="grow"><h1>${esc(me.name)}</h1><p class="muted">${esc(me.email)} &middot; ${esc(me.role.replace("_", " "))}</p></div>
+    </div>
+    <div class="card glow"><b>Rating: ${me.rating} / 7</b></div>
+    <div class="card">Matches played: ${me.matches_played}</div>
+    <div class="card row between"><span>Location: ${me.latitude != null ? esc(me.city || "set") + ` <span class="muted small">(${me.latitude.toFixed(3)}, ${me.longitude.toFixed(3)})</span>` : '<span class="muted">not set</span>'}</span>
+      <button class="btn sm" data-act="locate">Use my location</button></div>
+    <div class="card">${cards.length ? cards.map((c) => `<div class="row between" style="margin:4px 0"><span>Card **** ${esc(c.last4)} <span class="muted small">${esc(c.brand)}${c.is_default ? " &middot; default" : ""}</span></span>
+      <span>${c.is_default ? "" : `<button class="btn sm" data-act="defaultCard" data-id="${c.id}">Default</button>`} <button class="btn sm danger" data-act="deleteCard" data-id="${c.id}">Remove</button></span></div>`).join("") : '<span class="muted">No saved card</span>'}
+      ${addCardForm()}</div>
+    <form id="profileForm" class="card"><h3>Edit profile</h3>
+      <label>Name</label><input name="name" value="${esc(me.name)}">
+      <label>City</label><input name="city" value="${esc(me.city || "")}">
+      <label>Gender</label><select name="gender"><option value="">-</option><option value="female" ${me.gender === "female" ? "selected" : ""}>Female</option><option value="male" ${me.gender === "male" ? "selected" : ""}>Male</option></select>
+      <label class="row" style="color:var(--text)"><input type="checkbox" name="open_to_play" ${me.open_to_play ? "checked" : ""} style="width:auto;margin:0"> Open to play (show me in Find partners)</label>
+      <button class="btn primary block">Save</button></form>
+
+    ${invites.length ? "<h2>Invitations</h2>" + invites.map((i) => `<div class="card"><b>${esc(i.from_user.name)}</b> invited you${i.game_id ? " to a game" : " to play"}${i.message ? `: "${esc(i.message)}"` : ""}
+      <div class="row" style="margin-top:8px"><button class="btn sm primary" data-act="invite_accept" data-id="${i.id}">Accept</button><button class="btn sm" data-act="invite_decline" data-id="${i.id}">Decline</button></div></div>`).join("") : ""}
+
+    <h2>My bookings</h2>
+    ${res.map((r) => `<div class="card"><div class="row between"><h3>${esc(r.court_name)}, ${esc(r.club_name)}</h3>${badge(r.status)}</div>
+      <p class="muted">${esc(when(r.starts_at))} &middot; ${r.duration_minutes} min &middot; ${egp(r.price_piasters)}</p>
+      <div class="row">${r.status === "pending_payment" ? `<button class="btn sm primary" data-act="payItem" data-kind="court_reservation" data-id="${r.id}">Pay (until ${time(r.expires_at)})</button>` : ""}
+        <button class="btn sm danger" data-act="cancelRes" data-id="${r.id}">Cancel</button></div></div>`).join("") || '<p class="muted">No upcoming court bookings.</p>'}
+    ${sessions.map((s) => `<div class="card"><div class="row between"><h3>Coaching with ${esc(s.coach_name)}</h3>${badge(s.status)}</div>
+      <p class="muted">${esc(when(s.starts_at))} &middot; ${esc(s.club.name)} &middot; ${egp(s.price_piasters)}</p>
+      <div class="row">${s.status === "pending_payment" ? `<button class="btn sm primary" data-act="payItem" data-kind="coach_session" data-id="${s.id}">Pay</button>` : ""}
+        <button class="btn sm danger" data-act="cancelSession" data-id="${s.id}">Cancel</button></div></div>`).join("")}
+
+    ${teams.length ? "<h2>My tournaments</h2>" + teams.map((t) => `<div class="card"><div class="row between"><h3>${esc(t.tournament_name)}</h3>${badge(t.status)}</div>
+      <p class="muted">${dateOnly(t.tournament_starts_at)} &middot; with ${esc(t.i_pay ? t.partner.name : t.captain.name)}${t.place ? ` &middot; ${ordinal(t.place)} place` : ""}</p>
+      ${new Date(t.tournament_starts_at) > new Date() && !t.place ? `<div class="row wrap">
+        ${t.i_pay && t.deposit_due_piasters ? `<button class="btn sm primary" data-act="payItem" data-kind="tournament_deposit" data-id="${t.id}">Pay deposit ${egp(t.deposit_due_piasters)}</button>` : ""}
+        ${t.i_pay && t.status === "deposit_paid" ? `<button class="btn sm primary" data-act="payItem" data-kind="tournament_balance" data-id="${t.id}">Pay the rest ${egp(t.balance_due_piasters)}</button>` : ""}
+        ${["pending_deposit", "deposit_paid", "fully_paid"].includes(t.status) ? `<button class="btn sm danger" data-act="withdraw" data-id="${t.id}">Withdraw</button>` : ""}</div>` : ""}</div>`).join("") : ""}
+
+    ${pastRes.length || pastSessions.length ? "<h2>Past</h2>" : ""}
+    ${pastRes.map((r) => `<div class="card row between"><span class="grow">${esc(r.court_name)}, ${esc(r.club_name)}<br><span class="muted small">${esc(when(r.starts_at))}</span></span>${badge(r.status)}
+      ${r.status === "confirmed" ? `<button class="btn sm" data-act="rate" data-what="courts" data-id="${r.court_id}">Rate</button>` : ""}</div>`).join("")}
+    ${pastSessions.map((s) => `<div class="card row between"><span class="grow">Coaching with ${esc(s.coach_name)}<br><span class="muted small">${esc(when(s.starts_at))}</span></span>${badge(s.status)}
+      ${s.status === "confirmed" ? `<button class="btn sm" data-act="rate" data-what="coaches" data-id="${s.coach_id}">Rate</button>` : ""}</div>`).join("")}
+
+    ${orders.length ? "<h2>Orders</h2>" + orders.slice(0, 10).map((o) => `<div class="card click" data-go="#/checkout/${o.id}"><div class="row between"><span>#${o.id} &middot; ${egp(o.total_piasters)}</span>${badge(o.status)}</div>
+      <p class="muted small">${o.items.map((i) => esc(i.description)).join(", ")}${o.shipping_status ? ` &middot; shipping: ${esc(o.shipping_status)}` : ""}</p></div>`).join("") : ""}
+    <button class="btn block danger" data-act="logout" style="margin-top:20px">Log out</button>
+    <p class="muted small" style="text-align:center;margin-top:10px">Admin and court-owner tools: <a href="/docs" style="color:var(--lime)">/docs</a></p>`;
+
+  $("#photoInput").onchange = async (e) => {
+    const file = e.target.files[0]; if (!file) return;
+    const fd = new FormData(); fd.append("file", file);
+    try { await api("/me/photo", { method: "POST", form: fd }); toast("Photo updated", true); render(); } catch (err) { toast(err.message); }
+  };
+  $("#profileForm").onsubmit = async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    try {
+      await api("/me", { method: "PATCH", body: { name: f.get("name"), city: f.get("city") || null, gender: f.get("gender") || null, open_to_play: f.get("open_to_play") === "on" } });
+      toast("Saved", true); render();
+    } catch (err) { toast(err.message); }
+  };
+};
+
+// ---------- actions (buttons with data-act) ----------
+
+const ACTIONS = {
+  authMode: (d) => loginScreen(d.mode),
+  demo: (d) => doLogin(d.email, "demo12345"),
+  logout: () => logout(),
+
+  async reserve(d) {
+    const r = await api("/reservations", { method: "POST", body: { court_id: +d.court, starts_at: d.start, duration_minutes: +d.dur } });
+    const o = await api("/checkout", { method: "POST", body: { items: [{ kind: "court_reservation", id: r.id }] } });
+    go("#/checkout/" + o.id);
+  },
+  async bookCoach(d) {
+    const s = await api("/coach-sessions", { method: "POST", body: { coach_id: +d.coach, starts_at: d.start, duration_minutes: +d.dur } });
+    const o = await api("/checkout", { method: "POST", body: { items: [{ kind: "coach_session", id: s.id }] } });
+    go("#/checkout/" + o.id);
+  },
+  async payItem(d) {
+    const o = await api("/checkout", { method: "POST", body: { items: [{ kind: d.kind, id: +d.id }] } });
+    go("#/checkout/" + o.id);
+  },
+  async addCard() {
+    const setup = await api("/me/payment-methods/setup", { method: "POST" });
+    const ref = new URL(setup.redirect_url, location.origin).searchParams.get("ref");
+    await api("/fake-provider/card-setup", { method: "POST", body: {
+      ref, card_number: $("#cardNo").value, exp_month: +$("#cardM").value, exp_year: +$("#cardY").value, cvc: $("#cardCvc").value } });
+    toast("Card saved", true); render();
+  },
+  async pay(d) {
+    const sel = document.querySelector('input[name="card"]:checked');
+    await api(`/orders/${d.order}/pay`, { method: "POST", body: { payment_method_id: sel ? +sel.value : null } });
+    toast("Paid!", true); render();
+  },
+  async defaultCard(d) { await api(`/me/payment-methods/${d.id}/default`, { method: "POST" }); render(); },
+  async deleteCard(d) { if (confirm("Remove this card?")) { await api(`/me/payment-methods/${d.id}`, { method: "DELETE" }); render(); } },
+
+  async cancelRes(d) { if (confirm("Cancel this booking?")) { await api(`/reservations/${d.id}/cancel`, { method: "POST" }); toast("Cancelled", true); render(); } },
+  async cancelSession(d) { if (confirm("Cancel this session?")) { await api(`/coach-sessions/${d.id}/cancel`, { method: "POST" }); toast("Cancelled", true); render(); } },
+  async withdraw(d) { if (confirm("Withdraw the team? Everything paid is refunded.")) { await api(`/tournament-teams/${d.id}/withdraw`, { method: "POST" }); toast("Withdrawn", true); render(); } },
+  async rate(d) {
+    const s = parseInt(prompt("Stars (1-5)?", "5"), 10);
+    if (!(s >= 1 && s <= 5)) return;
+    const comment = prompt("Comment (optional)") || null;
+    await api(`/${d.what}/${d.id}/reviews`, { method: "POST", body: { stars: s, comment } });
+    toast("Thanks for rating!", true);
+  },
+  async locate() {
+    if (!navigator.geolocation) throw new Error("Location isn't available in this browser");
+    const pos = await new Promise((ok, fail) => navigator.geolocation.getCurrentPosition(ok, () => fail(new Error("Location permission denied")), { timeout: 10000 }));
+    await api("/me", { method: "PATCH", body: { latitude: pos.coords.latitude, longitude: pos.coords.longitude } });
+    toast("Location saved", true); render();
+  },
+
+  async invite(d) {
+    const message = prompt(`Message to ${d.name} (optional)`, "Want to play?");
+    if (message === null) return;
+    await api("/invitations", { method: "POST", body: { to_user_id: +d.id, message: message || null } });
+    toast("Invitation sent", true);
+  },
+  async invite_accept(d) { await api(`/invitations/${d.id}/accept`, { method: "POST" }); toast("Accepted", true); render(); },
+  async invite_decline(d) { await api(`/invitations/${d.id}/decline`, { method: "POST" }); render(); },
+  async joinGame(d) { await api(`/partners/games/${d.id}/join`, { method: "POST" }); toast("You're in!", true); render(); },
+  async newGame() {
+    const clubs = {};
+    (await api("/courts?radius_km=200")).forEach((c) => (clubs[c.club.id] = c.club.name));
+    $("#gameForm").innerHTML = `<form id="gf" class="card">
+      <label>Category</label><select name="category"><option>mixed</option><option>women</option><option>men</option><option>friends</option></select>
+      <label>Players</label><select name="spots_total"><option value="4">4 (doubles)</option><option value="2">2</option></select>
+      <label>Club</label><select name="club_id"><option value="">Not decided</option>${Object.entries(clubs).map(([id, n]) => `<option value="${id}">${esc(n)}</option>`).join("")}</select>
+      <label>When (Cairo time)</label><input type="datetime-local" name="starts_at">
+      <label>Note</label><input name="note" maxlength="300" placeholder="Friendly game">
+      <button class="btn primary block">Post</button></form>`;
+    $("#gf").onsubmit = async (e) => {
+      e.preventDefault();
+      const f = Object.fromEntries(new FormData(e.target));
+      try {
+        await api("/partners/games", { method: "POST", body: { category: f.category, spots_total: +f.spots_total, club_id: f.club_id ? +f.club_id : null, starts_at: f.starts_at || null, note: f.note || null } });
+        toast("Game posted", true); render();
+      } catch (err) { toast(err.message); }
+    };
+  },
+
+  async cartQty(d) {
+    const q = +d.q;
+    if (q <= 0) await api(`/cart/items/${d.v}`, { method: "DELETE" });
+    else await api(`/cart/items/${d.v}`, { method: "PUT", body: { quantity: q } });
+    render();
+  },
+
+  async joinTournament(d) {
+    const team = await api(`/tournaments/${d.id}/teams`, { method: "POST", body: { partner_id: +$("#partnerSel").value } });
+    const o = await api("/checkout", { method: "POST", body: { items: [{ kind: "tournament_deposit", id: team.id }] } });
+    go("#/checkout/" + o.id);
+  },
+};
+
+loadMedia().then(render);
+</script>
+</body>
+</html>
