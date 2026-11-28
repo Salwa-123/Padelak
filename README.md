@@ -30,6 +30,8 @@ The app started as a low-fi sketch in [Excalidraw](https://excalidraw.com): one 
 per feature, blue arrows showing where each screen opens from, and notes on the key rules
 (one checkout for courts, shop and coaches; tournament winners' ratings go up automatically).
 
+**[Open the sketch in Excalidraw](https://excalidraw.com/#json=PbHyqK1zTIZqU8uWJ30Dh,09Akd8ME2Kjs-swTwxOMsg)** (read-only link: you can look around and make your own copy)
+
 ![Padelak wireframes made in Excalidraw](docs/design/excalidraw-wireframes.png)
 
 ### Figma
