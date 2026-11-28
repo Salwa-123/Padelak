@@ -22,6 +22,47 @@ server restarts; photo uploads are off; the shared demo accounts can't be locked
 Free plan: the server sleeps after ~15 minutes without visitors, and the first visit then
 takes about a minute to wake it up (with fresh demo data).
 
+## Design
+
+### Wireframes: Excalidraw
+
+The app started as a low-fi sketch in [Excalidraw](https://excalidraw.com): one phone screen
+per feature, blue arrows showing where each screen opens from, and notes on the key rules
+(one checkout for courts, shop and coaches; tournament winners' ratings go up automatically).
+
+![Padelak wireframes made in Excalidraw](docs/design/excalidraw-wireframes.png)
+
+### Figma
+
+The 8 Excalidraw screens were turned into Figma frames (phone screens, notes box and
+navigation arrows) with a small custom Figma plugin, **Padelak Wireframes**, built for this
+project. _Figma file link: coming soon._
+
+### From sketch to app
+
+What the same screens look like in the live demo (black and green theme, with the club's own
+photos and videos as backgrounds):
+
+| Home | Courts near me | Tournaments |
+|---|---|---|
+| ![Home screen](docs/screenshots/home.png) | ![Courts near me](docs/screenshots/courts.png) | ![Tournaments](docs/screenshots/tournaments.png) |
+
+## Tools used
+
+| Area | Tools |
+|---|---|
+| Planning & design | Pen and paper (feature list), [Excalidraw](https://excalidraw.com) (wireframes), [Figma](https://www.figma.com) + a custom Figma plugin |
+| Language | Python 3.14 (Anaconda) |
+| Backend framework | [FastAPI](https://fastapi.tiangolo.com), Uvicorn |
+| Data & validation | Pydantic v2, pydantic-settings |
+| Database | SQLAlchemy 2, Alembic (migrations), SQLite (development & demo), PostgreSQL (production) |
+| Security | bcrypt (password hashing), PyJWT (login tokens), login lockout, HMAC-signed payment webhooks |
+| Payments | Fake payment provider for development & demo; Paymob (Egypt, Visa) planned |
+| Test web app | HTML, CSS and plain JavaScript (no framework) |
+| Testing | pytest + httpx (156 automated tests), Playwright with Microsoft Edge (clicking through the app like a user) |
+| Packaging & hosting | Docker, [Render](https://render.com) (live demo), Git & [GitHub](https://github.com) |
+| Editor & AI | Visual Studio Code, [Claude Code](https://claude.com/claude-code) (AI pair programmer) |
+
 ## Run locally (Windows, no Docker needed)
 
 ```powershell
