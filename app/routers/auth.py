@@ -13,6 +13,7 @@ from app.services import users
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 login_limiter = FailedAttemptLimiter(settings.login_max_failures, settings.login_block_minutes * 60)
+DEMO_EMAIL_DOMAIN = "@padelak.dev"  # accounts created by `python -m app.cli seed-demo`
 
 
 @router.post("/register", response_model=UserRead, status_code=status.HTTP_201_CREATED)
@@ -25,14 +26,18 @@ def login(form: Annotated[OAuth2PasswordRequestForm, Depends()], db: DbSession):
     """Form fields: `username` = the user's email, `password`.
     After 10 wrong passwords for one email, logging in is blocked for 15 minutes."""
     key = form.username.strip().lower()
-    if login_limiter.blocked(key):
+    # In the public demo, the shared demo accounts (whose password is public anyway) can't be
+    # locked, otherwise one visitor could block them for everyone.
+    limited = not (settings.is_demo and key.endswith(DEMO_EMAIL_DOMAIN))
+    if limited and login_limiter.blocked(key):
         raise HTTPException(
             status.HTTP_429_TOO_MANY_REQUESTS,
             f"Too many failed attempts. Try again in {settings.login_block_minutes} minutes.",
         )
     user = users.authenticate(db, form.username, form.password)
     if user is None:
-        login_limiter.fail(key)
+        if limited:
+            login_limiter.fail(key)
         raise HTTPException(
             status.HTTP_401_UNAUTHORIZED,
             "Incorrect email or password",

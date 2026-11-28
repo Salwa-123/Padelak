@@ -1,4 +1,4 @@
-from fastapi import APIRouter, UploadFile
+from fastapi import APIRouter, HTTPException, UploadFile, status
 
 from app.core.config import settings
 from app.deps import CurrentUser, DbSession
@@ -20,6 +20,9 @@ def update_my_profile(data: UserUpdate, user: CurrentUser, db: DbSession):
 
 @router.post("/photo", response_model=UserRead)
 def upload_my_photo(file: UploadFile, user: CurrentUser, db: DbSession):
+    if settings.is_demo:
+        # Public demo: visitors can't show images to other visitors.
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Photo uploads are turned off in the live demo")
     new_url = storage.save_upload(
         file,
         folder=f"users/{user.id}",

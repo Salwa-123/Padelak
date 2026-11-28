@@ -18,7 +18,8 @@ class Settings(BaseSettings):
     )
 
     app_name: str = "Padelak"
-    environment: str = "development"  # development | production
+    # development: local work | demo: public live demo (fake payments, resets on restart) | production
+    environment: str = "development"
 
     # SQLite for local development; docker-compose switches this to PostgreSQL.
     database_url: str = f"sqlite:///{(BASE_DIR / 'padelak.db').as_posix()}"
@@ -62,6 +63,10 @@ class Settings(BaseSettings):
     # Shop
     shop_delivery_fee_piasters: int = 5000  # flat 50 EGP per shop order
     max_cart_quantity: int = 10  # per product variant
+
+    @property
+    def is_demo(self) -> bool:
+        return self.environment == "demo"
 
     def validate_for_environment(self) -> None:
         if self.environment == "production" and (

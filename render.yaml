@@ -1,0 +1,19 @@
+# Render "Blueprint": a free public live demo of Padelak.
+# In Render: New + > Blueprint > pick this GitHub repo > Apply.
+services:
+  - type: web
+    name: padelak-demo
+    runtime: docker
+    plan: free
+    region: frankfurt # closest Render region to Egypt
+    healthCheckPath: /health
+    autoDeploy: true # redeploys on every push to main
+    envVars:
+      - key: ENVIRONMENT
+        value: demo # fake payments, demo data, test web app; resets on restart
+      - key: JWT_SECRET
+        generateValue: true # Render creates a random secret
+      - key: PAYMENT_WEBHOOK_SECRET
+        generateValue: true
+      - key: WEB_WORKERS
+        value: "1" # one process: enough for a demo and gentle on the free plan

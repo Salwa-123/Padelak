@@ -60,12 +60,14 @@ def seed_demo() -> int:
 
 
 def _seed_tournaments() -> None:
-    """An upcoming Winter Cup, and a finished Autumn Cup for the "Last winners" podium."""
-    from datetime import datetime
+    """An upcoming cup three weeks from today, and one that finished three weeks ago (for the
+    "Last winners" podium). Dates are relative to today so the demo never looks stale."""
+    from datetime import datetime, time, timedelta
     from zoneinfo import ZoneInfo
 
     from sqlalchemy import select
 
+    from app.core import clock
     from app.core.config import settings
     from app.models.club import Club
     from app.models.tournament import (
@@ -83,15 +85,22 @@ def _seed_tournaments() -> None:
             print("Demo tournaments already exist.")
             return
         cairo = ZoneInfo(settings.default_timezone)
+        today = clock.now().astimezone(cairo).date()
+        upcoming_day, past_day = today + timedelta(days=21), today - timedelta(days=21)
+
+        def at(day, hour):
+            return datetime.combine(day, time(hour, 0), tzinfo=cairo)
+
+        upcoming_name, past_name = f"{upcoming_day:%B} Cup", f"{past_day:%B} Open"
         club = db.scalar(select(Club).where(Club.name == "Padelak Downtown"))
         deposit = settings.tournament_deposit_per_player_piasters
         db.add(
             Tournament(
-                name="Winter Cup", category=TournamentCategory.open, status=TournamentStatus.upcoming,
+                name=upcoming_name, category=TournamentCategory.open, status=TournamentStatus.upcoming,
                 club_id=club.id if club else None,
-                starts_at=datetime(2026, 12, 20, 10, 0, tzinfo=cairo),
-                registration_closes_at=datetime(2026, 12, 18, 23, 0, tzinfo=cairo),
-                balance_due_at=datetime(2026, 12, 19, 23, 0, tzinfo=cairo),
+                starts_at=at(upcoming_day, 10),
+                registration_closes_at=at(upcoming_day - timedelta(days=2), 23),
+                balance_due_at=at(upcoming_day - timedelta(days=1), 23),
                 max_teams=16, deposit_per_player_piasters=deposit, price_per_player_piasters=50000,
                 prize_description="Prize pool + trophies", prize_pool_piasters=1000000,
             )
@@ -99,11 +108,11 @@ def _seed_tournaments() -> None:
         players = {u.email: u for u in db.scalars(select(User).where(User.email.like("player%@padelak.dev")))}
         if len(players) >= 4:
             autumn = Tournament(
-                name="Autumn Cup", category=TournamentCategory.open, status=TournamentStatus.finished,
+                name=past_name, category=TournamentCategory.open, status=TournamentStatus.finished,
                 club_id=club.id if club else None,
-                starts_at=datetime(2026, 11, 7, 10, 0, tzinfo=cairo),
-                registration_closes_at=datetime(2026, 11, 5, 23, 0, tzinfo=cairo),
-                balance_due_at=datetime(2026, 11, 6, 23, 0, tzinfo=cairo),
+                starts_at=at(past_day, 10),
+                registration_closes_at=at(past_day - timedelta(days=2), 23),
+                balance_due_at=at(past_day - timedelta(days=1), 23),
                 max_teams=8, teams_count=2, deposit_per_player_piasters=deposit,
                 price_per_player_piasters=40000, prize_description="Trophies",
             )
@@ -125,7 +134,7 @@ def _seed_tournaments() -> None:
                     )
                 )
         db.commit()
-    print("Created demo tournaments: Winter Cup (Dec 20, open) and Autumn Cup (finished, with winners).")
+    print(f"Created demo tournaments: {upcoming_name} (open) and {past_name} (finished, with winners).")
 
 
 def _in_two_days_at_7pm(now):

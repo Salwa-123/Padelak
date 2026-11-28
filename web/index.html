@@ -14,6 +14,7 @@
     --green: #4ade80; --green-mid: #22c55e; --green-deep: #15803d; --forest: #0f3d22; --red: #f87171;
   }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; } /* header/tabs set display:flex, which would otherwise win */
   html, body { margin: 0; background: var(--black); color: var(--text); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 
   /* Full-screen photo / video behind the app, changing per section (media/pages/...). */
@@ -182,8 +183,16 @@ const BG_FOR = { login: "home", home: "home", search: "home", play: "home",
 const bg = { key: null, list: [], i: 0, timer: null };
 const reduceMotion = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+let DEMO = false; // true on the public live demo (see GET /meta)
+
 async function loadMedia() {
-  try { MEDIA = await (await fetch("/pages")).json(); } catch (e) { MEDIA = {}; }
+  const [media, meta] = await Promise.all([
+    fetch("/pages").then((r) => r.json()).catch(() => ({})),
+    fetch("/meta").then((r) => r.json()).catch(() => ({})),
+  ]);
+  MEDIA = media;
+  DEMO = !!meta.demo;
+  if (DEMO) $("#pageTitle").insertAdjacentHTML("afterend", '<span class="badge warn" style="margin-right:6px">DEMO</span>');
 }
 
 function setBackground(screen) {
@@ -265,6 +274,9 @@ document.addEventListener("click", async (e) => {
 function loginScreen(mode = "login") {
   view.innerHTML = `
     <div style="text-align:center;margin:30px 0 10px"><img src="/media/pages/branding/logo.jpeg" alt="Padelak" style="width:220px;border-radius:14px" onerror="this.outerHTML='<h1>Padelak</h1>'"></div>
+    ${DEMO ? `<div class="card glow"><h3>Live demo</h3>
+      <p class="small">Tap a demo account below to look around. Payments are <b>fake</b>: use test card 4242 4242 4242 4242, no real money moves.
+      Everyone shares the demo data, and it resets to fresh demo data from time to time.</p></div>` : ""}
     <div class="card">
       <div class="row" style="margin-bottom:8px">
         <span class="chip ${mode === "login" ? "on" : ""}" data-act="authMode" data-mode="login">Log in</span>
@@ -282,7 +294,7 @@ function loginScreen(mode = "login") {
     </div>
     <div class="card">
       <h3>Demo accounts</h3>
-      <p class="muted">From <code>python -m app.cli seed-demo</code>, password <code>demo12345</code></p>
+      <p class="muted">${DEMO ? "One tap to log in" : "From <code>python -m app.cli seed-demo</code>"}, password <code>demo12345</code></p>
       <div class="row wrap" style="margin-top:8px">
         <span class="chip" data-act="demo" data-email="player1@padelak.dev">Mona (player)</span>
         <span class="chip" data-act="demo" data-email="player4@padelak.dev">Karim (player)</span>

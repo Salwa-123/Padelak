@@ -79,6 +79,12 @@ if settings.environment != "production" and WEB_DIR.is_dir():
         return RedirectResponse("/app/")
 
 
+@app.get("/meta", tags=["health"])
+def meta():
+    """Lets the app know which mode the server runs in (e.g. to show a "live demo" banner)."""
+    return {"app": settings.app_name, "environment": settings.environment, "demo": settings.is_demo}
+
+
 @app.get("/health", tags=["health"])
 def health(db: DbSession):
     """For uptime monitors / load balancers: 503 if the database can't be reached."""
