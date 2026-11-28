@@ -4,7 +4,7 @@ Backend for the Padelak padel app (FastAPI + SQLAlchemy + Alembic).
 
 ## Live demo
 
-**Try it:** _link coming once deployed on Render_. Tap a demo account, book a court, pay
+**Try it: https://padelak-demo.onrender.com** (open it on your phone too). Tap a demo account, book a court, pay
 with the test card `4242 4242 4242 4242` (payments are fake: no real money moves), shop,
 find partners, book a coach, join a tournament.
 
@@ -17,7 +17,7 @@ server restarts; photo uploads are off; the shared demo accounts can't be locked
 2. In the Render dashboard: **New + → Blueprint**, pick the **Padelak** repository, click **Apply**.
    Render reads [`render.yaml`](render.yaml), builds the Docker image and starts the demo.
 3. After the first build (~5 minutes) the demo is live at `https://padelak-demo.onrender.com`
-   (or the URL Render shows). Every push to `main` redeploys it.
+   Every push to `main` redeploys it.
 
 Free plan: the server sleeps after ~15 minutes without visitors, and the first visit then
 takes about a minute to wake it up (with fresh demo data).
