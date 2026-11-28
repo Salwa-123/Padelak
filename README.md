@@ -36,7 +36,11 @@ per feature, blue arrows showing where each screen opens from, and notes on the 
 
 The 8 Excalidraw screens were turned into Figma frames (phone screens, notes box and
 navigation arrows) with a small custom Figma plugin, **Padelak Wireframes**, built for this
-project. _Figma file link: coming soon._
+project.
+
+**[Open the design in Figma](https://www.figma.com/design/A9OlfLirimqIeaF4JqVkcQ/Padelak---app-wireframes?node-id=1-2)**
+
+![Padelak wireframes in Figma](docs/design/figma-wireframes.png)
 
 ### From sketch to app
 
