@@ -4,7 +4,7 @@ Backend for the Padelak padel app (FastAPI + SQLAlchemy + Alembic).
 
 ## Live demo
 
-**Try it: https://padelak-demo.onrender.com** (open it on your phone too). Tap a demo account, book a court, pay
+**Try it: [padelak-demo.onrender.com](https://padelak-demo.onrender.com)** (open it on your phone too). Tap a demo account, book a court, pay
 with the test card `4242 4242 4242 4242` (payments are fake: no real money moves), shop,
 find partners, book a coach, join a tournament.
 
