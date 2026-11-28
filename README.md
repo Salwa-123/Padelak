@@ -309,10 +309,6 @@ Each app screen has a folder in `media/pages/`:
 | `branding` | Logo |
 | `general` | Shown on any screen that has no media of its own |
 
-**Not in the git repository:** only the logo (`branding/`) is committed. The other photos and
-videos show real people, so they stay on the developer's computer. After cloning, add your own
-files to these folders.
-
 **To add or change media:** put the file (jpg, png, webp, mp4, webm) in the right
 folder, then run:
 
